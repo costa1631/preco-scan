@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b6e4f">
+<title>Preço Scan</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topo">
+  <h1>🛒 Preço Scan</h1>
+  <nav class="abas">
+    <button class="aba-btn ativa" data-aba="compra">Compra</button>
+    <button class="aba-btn" data-aba="historico">Histórico</button>
+  </nav>
+</header>
+
+<main>
+
+  <section id="telaCompra" class="tela ativa">
+    <div class="resumo-total">
+      <span class="resumo-total-label">Total da compra</span>
+      <span class="resumo-total-valor" id="totalCompra">R$ 0,00</span>
+    </div>
+
+    <ul id="listaItens" class="lista-itens">
+      <li class="vazio">Nenhum item escaneado ainda.</li>
+    </ul>
+
+    <div class="acoes-compra">
+      <button id="btnEscanear" class="botao botao-primario">📷 Escanear item</button>
+      <button id="btnManual" class="botao botao-secundario">✏️ Adicionar manual</button>
+      <button id="btnFinalizar" class="botao botao-finalizar" disabled>✅ Finalizar compra</button>
+    </div>
+  </section>
+
+  <section id="telaHistorico" class="tela">
+    <div class="historico-busca">
+      <input type="text" id="buscaHistorico" placeholder="Buscar produto no histórico...">
+    </div>
+    <div id="listaHistoricoCompras" class="lista-historico"></div>
+  </section>
+
+</main>
+
+<div id="overlayScanner" class="overlay oculto">
+  <div class="overlay-conteudo">
+    <div id="leitor" class="leitor"></div>
+    <p class="dica-scanner">Aponte a câmera pro código de barras</p>
+    <button id="btnCancelarScan" class="botao botao-secundario">Cancelar</button>
+  </div>
+</div>
+
+<div id="overlayItem" class="overlay oculto">
+  <div class="overlay-conteudo overlay-form">
+    <h2 id="itemTituloModal">Produto</h2>
+    <p id="itemCodigoModal" class="item-codigo-modal"></p>
+
+    <label>Nome do produto
+      <input type="text" id="campoNomeProduto" placeholder="Ex: Arroz 5kg">
+    </label>
+
+    <label id="labelPreco">Preço (R$)
+      <input type="number" id="campoPrecoProduto" inputmode="decimal" step="0.01" min="0" placeholder="0,00">
+    </label>
+
+    <label class="label-checkbox">
+      <input type="checkbox" id="campoPorPeso">
+      Vendido por peso (kg)
+    </label>
+
+    <label id="labelQuantidade">Quantidade
+      <input type="number" id="campoQuantidadeProduto" value="1" min="1" step="1">
+    </label>
+
+    <label id="labelPeso" class="oculto">Peso (kg)
+      <input type="number" id="campoPesoProduto" inputmode="decimal" step="0.001" min="0" placeholder="0,000">
+    </label>
+
+    <p id="precoAnteriorInfo" class="preco-anterior-info"></p>
+
+    <div class="acoes-modal">
+      <button id="btnCancelarItem" class="botao botao-secundario">Cancelar</button>
+      <button id="btnConfirmarItem" class="botao botao-primario">Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<div id="overlayDetalheCompra" class="overlay oculto">
+  <div class="overlay-conteudo overlay-form">
+    <h2>Compra de <span id="detalheCompraData"></span></h2>
+    <ul id="detalheCompraItens" class="lista-itens"></ul>
+    <p class="resumo-total-valor" id="detalheCompraTotal"></p>
+    <div class="acoes-modal">
+      <button id="btnFecharDetalhe" class="botao botao-secundario">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<script src="html5-qrcode.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
