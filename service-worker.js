@@ -1,4 +1,4 @@
-const CACHE_NOME = 'preco-scan-v2';
+const CACHE_NOME = 'preco-scan-v3';
 const ARQUIVOS = [
   './',
   './index.html',

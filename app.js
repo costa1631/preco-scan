@@ -307,7 +307,30 @@ document.getElementById('btnConfirmarItem').addEventListener('click', async () =
     itensCompraAtual[indiceEdicaoAtual] = item;
     indiceEdicaoAtual = null;
   } else {
-    itensCompraAtual.push(item);
+    const indiceDuplicado = itensCompraAtual.findIndex((i) =>
+      i.porPeso === porPeso && (
+        codigoBarrasAtual
+          ? i.codigoBarras === codigoBarrasAtual
+          : (!i.codigoBarras && i.nome.trim().toLowerCase() === nome.trim().toLowerCase())
+      )
+    );
+
+    if (indiceDuplicado !== -1) {
+      const juntar = await confirmarPersonalizado('Esse item já está no carrinho. Quer juntar na mesma linha em vez de adicionar separado?');
+      if (juntar) {
+        const existente = itensCompraAtual[indiceDuplicado];
+        existente.preco = preco;
+        if (porPeso) {
+          existente.peso += peso;
+        } else {
+          existente.quantidade += quantidade;
+        }
+      } else {
+        itensCompraAtual.push(item);
+      }
+    } else {
+      itensCompraAtual.push(item);
+    }
   }
   salvarCompraAtual(itensCompraAtual);
   renderizarCompraAtual();
