@@ -113,11 +113,21 @@ main { padding: 16px; max-width: 480px; margin: 0 auto; }
 .item-detalhe { color: var(--muted); font-size: 0.85rem; }
 .item-preco { font-weight: 600; white-space: nowrap; }
 
-.btn-remover-item {
+.btn-remover-item,
+.btn-excluir-compra {
   background: none;
   border: none;
   color: var(--perigo);
   font-size: 1.2rem;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+
+.btn-editar-item {
+  background: none;
+  border: none;
+  color: var(--verde);
+  font-size: 1.1rem;
   cursor: pointer;
   padding: 4px 8px;
 }
@@ -265,3 +275,30 @@ main { padding: 16px; max-width: 480px; margin: 0 auto; }
   margin-top: 8px;
 }
 .acoes-modal .botao { flex: 1; }
+
+.toast-aviso {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translate(-50%, 16px);
+  background: var(--texto);
+  color: white;
+  padding: 12px 20px;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  max-width: calc(100% - 32px);
+  text-align: center;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 200;
+}
+
+.toast-aviso.visivel {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.toast-aviso.toast-sucesso { background: var(--verde); }
+.toast-aviso.toast-erro { background: var(--perigo); }

@@ -46,6 +46,14 @@ function salvarCompra(compra) {
   });
 }
 
+function excluirCompra(id) {
+  return new Promise((resolve) => {
+    const tx = db.transaction('compras', 'readwrite');
+    tx.objectStore('compras').delete(id);
+    tx.oncomplete = () => resolve();
+  });
+}
+
 function listarComprasOrdenado() {
   return new Promise((resolve) => {
     const tx = db.transaction('compras', 'readonly');
@@ -109,6 +117,7 @@ function renderizarCompraAtual() {
         </div>
         <div style="display:flex;align-items:center;gap:4px;">
           <span class="item-preco">${formatarMoeda(totalDoItem(item))}</span>
+          <button class="btn-editar-item" data-indice="${indice}" title="Editar">✎</button>
           <button class="btn-remover-item" data-indice="${indice}" title="Remover">✕</button>
         </div>
       `;
@@ -121,6 +130,39 @@ function renderizarCompraAtual() {
   totalEl.textContent = formatarMoeda(total);
 }
 
+// ---------- Avisos/confirmações próprios do app (evita o alert()/confirm()
+// nativo do navegador, que exibe o domínio do site antes da mensagem --
+// no GitHub Pages isso aparece como "costa1631.github.io diz:") ----------
+function confirmarPersonalizado(mensagem) {
+  return new Promise((resolve) => {
+    document.getElementById('confirmacaoMensagem').textContent = mensagem;
+    document.getElementById('overlayConfirmacao').classList.remove('oculto');
+
+    const btnSim = document.getElementById('btnConfirmacaoSim');
+    const btnNao = document.getElementById('btnConfirmacaoNao');
+    const limpar = () => {
+      document.getElementById('overlayConfirmacao').classList.add('oculto');
+      btnSim.removeEventListener('click', onSim);
+      btnNao.removeEventListener('click', onNao);
+    };
+    const onSim = () => { limpar(); resolve(true); };
+    const onNao = () => { limpar(); resolve(false); };
+    btnSim.addEventListener('click', onSim);
+    btnNao.addEventListener('click', onNao);
+  });
+}
+
+let toastTimeout = null;
+function mostrarAviso(mensagem, tipo) {
+  const toast = document.getElementById('toastAviso');
+  toast.textContent = mensagem;
+  toast.className = 'toast-aviso visivel' + (tipo ? ' toast-' + tipo : '');
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => {
+    toast.classList.remove('visivel');
+  }, 3000);
+}
+
 function escaparHtml(texto) {
   const div = document.createElement('div');
   div.textContent = texto;
@@ -128,12 +170,20 @@ function escaparHtml(texto) {
 }
 
 document.getElementById('listaItens').addEventListener('click', (ev) => {
-  const btn = ev.target.closest('.btn-remover-item');
-  if (!btn) return;
-  const indice = parseInt(btn.dataset.indice, 10);
-  itensCompraAtual.splice(indice, 1);
-  salvarCompraAtual(itensCompraAtual);
-  renderizarCompraAtual();
+  const btnRemover = ev.target.closest('.btn-remover-item');
+  if (btnRemover) {
+    const indice = parseInt(btnRemover.dataset.indice, 10);
+    itensCompraAtual.splice(indice, 1);
+    salvarCompraAtual(itensCompraAtual);
+    renderizarCompraAtual();
+    return;
+  }
+
+  const btnEditar = ev.target.closest('.btn-editar-item');
+  if (btnEditar) {
+    const indice = parseInt(btnEditar.dataset.indice, 10);
+    abrirModalEdicaoItem(indice);
+  }
 });
 
 // ---------- Navegação entre abas ----------
@@ -153,12 +203,15 @@ function capitalizar(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
 // ---------- Modal de item (nome/preço/quantidade) ----------
 let codigoBarrasAtual = null;
+let indiceEdicaoAtual = null;
 
 async function abrirModalItem(codigoBarras) {
+  indiceEdicaoAtual = null;
   codigoBarrasAtual = codigoBarras;
   const produto = codigoBarras ? await getProduto(codigoBarras) : null;
 
   document.getElementById('itemTituloModal').textContent = produto ? 'Produto conhecido' : 'Novo produto';
+  document.getElementById('btnConfirmarItem').textContent = 'Adicionar';
   document.getElementById('itemCodigoModal').textContent = codigoBarras ? ('Código: ' + codigoBarras) : 'Sem código de barras (manual)';
   document.getElementById('campoNomeProduto').value = produto ? produto.nome : '';
   document.getElementById('campoPrecoProduto').value = produto ? produto.ultimoPreco : '';
@@ -178,6 +231,29 @@ async function abrirModalItem(codigoBarras) {
   document.getElementById('campoNomeProduto').focus();
 }
 
+function abrirModalEdicaoItem(indice) {
+  const item = itensCompraAtual[indice];
+  if (!item) return;
+
+  indiceEdicaoAtual = indice;
+  codigoBarrasAtual = item.codigoBarras;
+
+  document.getElementById('itemTituloModal').textContent = 'Editar item';
+  document.getElementById('btnConfirmarItem').textContent = 'Salvar';
+  document.getElementById('itemCodigoModal').textContent = item.codigoBarras ? ('Código: ' + item.codigoBarras) : 'Sem código de barras (manual)';
+  document.getElementById('campoNomeProduto').value = item.nome;
+  document.getElementById('campoPrecoProduto').value = item.preco;
+  document.getElementById('campoQuantidadeProduto').value = item.porPeso ? 1 : item.quantidade;
+  document.getElementById('campoPesoProduto').value = item.porPeso ? item.peso : '';
+  document.getElementById('campoPorPeso').checked = !!item.porPeso;
+  atualizarCamposPeso();
+
+  document.getElementById('precoAnteriorInfo').textContent = '';
+
+  document.getElementById('overlayItem').classList.remove('oculto');
+  document.getElementById('campoNomeProduto').focus();
+}
+
 function atualizarCamposPeso() {
   const porPeso = document.getElementById('campoPorPeso').checked;
   document.getElementById('labelQuantidade').classList.toggle('oculto', porPeso);
@@ -188,6 +264,7 @@ function atualizarCamposPeso() {
 document.getElementById('campoPorPeso').addEventListener('change', atualizarCamposPeso);
 
 document.getElementById('btnCancelarItem').addEventListener('click', () => {
+  indiceEdicaoAtual = null;
   document.getElementById('overlayItem').classList.add('oculto');
 });
 
@@ -199,11 +276,11 @@ document.getElementById('btnConfirmarItem').addEventListener('click', async () =
   const peso = parseFloat(document.getElementById('campoPesoProduto').value);
 
   if (!nome || isNaN(preco) || preco < 0) {
-    alert('Preencha o nome e o preço corretamente.');
+    mostrarAviso('Preencha o nome e o preço corretamente.', 'erro');
     return;
   }
   if (porPeso && (isNaN(peso) || peso <= 0)) {
-    alert('Informe o peso corretamente.');
+    mostrarAviso('Informe o peso corretamente.', 'erro');
     return;
   }
 
@@ -225,7 +302,13 @@ document.getElementById('btnConfirmarItem').addEventListener('click', async () =
   } else {
     item.quantidade = quantidade;
   }
-  itensCompraAtual.push(item);
+
+  if (indiceEdicaoAtual !== null) {
+    itensCompraAtual[indiceEdicaoAtual] = item;
+    indiceEdicaoAtual = null;
+  } else {
+    itensCompraAtual.push(item);
+  }
   salvarCompraAtual(itensCompraAtual);
   renderizarCompraAtual();
 
@@ -239,7 +322,8 @@ document.getElementById('btnManual').addEventListener('click', () => {
 // ---------- Finalizar compra ----------
 document.getElementById('btnFinalizar').addEventListener('click', async () => {
   if (!itensCompraAtual.length) return;
-  if (!confirm('Finalizar essa compra e salvar no histórico?')) return;
+  const ok = await confirmarPersonalizado('Finalizar essa compra e salvar no histórico?');
+  if (!ok) return;
 
   const total = itensCompraAtual.reduce((soma, i) => soma + totalDoItem(i), 0);
   await salvarCompra({
@@ -251,7 +335,7 @@ document.getElementById('btnFinalizar').addEventListener('click', async () => {
   itensCompraAtual = [];
   salvarCompraAtual(itensCompraAtual);
   renderizarCompraAtual();
-  alert('Compra salva no histórico!');
+  mostrarAviso('Compra salva no histórico!', 'sucesso');
 });
 
 // ---------- Scanner de código de barras ----------
@@ -282,7 +366,7 @@ document.getElementById('btnEscanear').addEventListener('click', async () => {
       () => { /* ignora falhas de leitura quadro a quadro */ }
     );
   } catch (erro) {
-    alert('Não foi possível acessar a câmera: ' + erro);
+    mostrarAviso('Não foi possível acessar a câmera: ' + erro, 'erro');
     document.getElementById('overlayScanner').classList.add('oculto');
   }
 });
@@ -325,9 +409,24 @@ async function renderizarHistorico() {
         <span>${dataFormatada}</span>
         <span>${formatarMoeda(compra.total)}</span>
       </div>
-      <div class="compra-card-sub">${compra.itens.length} item(ns)</div>
+      <div class="compra-card-sub" style="display:flex;justify-content:space-between;align-items:center;">
+        <span>${compra.itens.length} item(ns)</span>
+        <button class="btn-excluir-compra" data-id="${compra.id}" title="Excluir compra">🗑</button>
+      </div>
     `;
-    div.addEventListener('click', () => abrirDetalheCompra(compra));
+    div.addEventListener('click', async (ev) => {
+      const btnExcluir = ev.target.closest('.btn-excluir-compra');
+      if (btnExcluir) {
+        ev.stopPropagation();
+        const ok = await confirmarPersonalizado('Excluir essa compra do histórico? Essa ação não pode ser desfeita.');
+        if (ok) {
+          await excluirCompra(compra.id);
+          renderizarHistorico();
+        }
+        return;
+      }
+      abrirDetalheCompra(compra);
+    });
     container.appendChild(div);
   });
 }
